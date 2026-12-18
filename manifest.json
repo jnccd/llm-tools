@@ -1,0 +1,29 @@
+{
+  "$comment": "The one list of MCP servers. scripts/generate_configs.py turns it into configs/<engine>.json. A stdio server's 'script' is relative to the repo root. 'env' names are copied from the environment at generation time when set. ${VAR} in values is expanded from the environment; if it is unset, that server is skipped with a warning.",
+  "servers": {
+    "math": {
+      "description": "Safe arithmetic evaluator (calc tool)",
+      "transport": "stdio",
+      "script": "servers/math/mcp_math.py",
+      "env": []
+    },
+    "time": {
+      "description": "Current date and time (current_date tool)",
+      "transport": "stdio",
+      "script": "servers/time/mcp_time.py",
+      "env": []
+    },
+    "transcript": {
+      "description": "Video transcripts through yt-dlp (get_transcript tool)",
+      "transport": "stdio",
+      "script": "servers/transcript/mcp_transcript.py",
+      "env": ["YTDLP_BIN", "YTDLP_COOKIES"]
+    },
+    "exa": {
+      "description": "Exa web search (remote HTTP MCP; needs an Exa API key and an engine that supports HTTP servers)",
+      "transport": "http",
+      "url": "https://mcp.exa.ai/mcp",
+      "headers": {"x-api-key": "${EXA_API_KEY}"}
+    }
+  }
+}

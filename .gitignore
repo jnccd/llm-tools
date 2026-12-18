@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Generated per-machine engine configs (absolute paths, may hold API keys)
+configs/*.json
+
+# Nix build output symlinks
+result
+result-*

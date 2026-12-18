@@ -1,0 +1,145 @@
+# llm-tools
+
+Small MCP servers for any LLM chat front end, and one manifest that generates the
+per-engine config files. Works on **Windows** (plain Python) and **NixOS**
+(`nix develop` or `nix run`).
+
+## Layout
+
+```
+.
+├── manifest.json          the one list of servers
+├── servers/               one folder per stdio MCP server (Python 3.10+, stdlib only)
+│   ├── math/mcp_math.py           calc
+│   ├── time/mcp_time.py           current_date
+│   └── transcript/mcp_transcript.py   get_transcript
+├── scripts/generate_configs.py    manifest.json -> configs/<engine>.json
+├── configs/               generated files (gitignored: absolute paths, keys)
+├── flake.nix              packages + apps + devShell for NixOS
+└── README.md
+```
+
+## Servers
+
+| server | tool | what it does | needs |
+|---|---|---|---|
+| `math` | `calc` | arithmetic evaluator (no I/O, no files, no strings) | — |
+| `time` | `current_date` | real local date/time, UTC and Unix time | — |
+| `transcript` | `get_transcript` | captions of any yt-dlp site: YouTube, X/Twitter, Vimeo, TikTok, … | `yt-dlp` on PATH or `YTDLP_BIN`; cookies optional (`YTDLP_COOKIES`) |
+| `exa` | Exa's tools | remote web search over HTTP | `EXA_API_KEY`; only engines that support HTTP MCP |
+
+`transcript` returns captions that already exist; it does not transcribe audio
+(it says so when a video has none).
+
+## Windows
+
+```powershell
+python scripts\generate_configs.py
+```
+
+writes `configs\llama-cpp.mcp.json`, `configs\claude-desktop.mcp.json` and
+`configs\strata.json`. The stdio entries call this interpreter:
+
+```json
+{"mcpServers": {"math": {"command": "C:\\...\\python.exe",
+                         "args": ["D:\\Git\\llm-tools\\servers\\math\\mcp_math.py"]}}}
+```
+
+Set these before generating to carry them into the configs:
+
+```powershell
+$env:YTDLP_COOKIES = "C:\...\www.youtube.com_cookies.txt"
+$env:YTDLP_BIN     = "C:\Path\yt-dlp.exe"        # only if not on PATH
+$env:EXA_API_KEY   = "..."                      # needed for the exa entry
+```
+
+Use:
+
+- **llama.cpp** — `llama-server -m model.gguf --mcp-servers-config configs\llama-cpp.mcp.json`
+  (its config is stdio-only, so `exa` is skipped). In the web UI, enable MCP.
+- **Claude Desktop** — use `mcpServers` from `configs\claude-desktop.mcp.json` in its config file.
+- **Strata** — merge the `mcp_servers` block into `strata-<model>.json`, or:
+
+  ```powershell
+  python scripts\generate_configs.py --merge "C:\...\strata-qwen4-....json"
+  ```
+
+  Strata also has an optional `"mcp"` block (`timeout_s`, `max_result_chars`,
+  `max_rounds`) that tunes each engine; it is not generated here. The chat page
+  sends `"strata_mcp": true`; other API clients opt in the same way.
+
+## NixOS
+
+```sh
+nix develop          # python3 + yt-dlp in the shell
+python3 scripts/generate_configs.py --platform nix
+```
+
+or start a server directly (the same thing the wrapper does):
+
+```sh
+python3 servers/time/mcp_time.py
+```
+
+`nix run` works too:
+
+```sh
+nix run .#math
+nix run .#time
+nix run .#transcript      # yt-dlp is in its runtime PATH
+```
+
+`--platform nix` generates stdio entries as `command: "nix"`,
+`args: ["run", "<flake-ref>#<server>"]`. `<flake-ref>` defaults to this
+checkout; use the remote form once pushed:
+
+```sh
+python3 scripts/generate_configs.py --platform nix --flake-ref github:you/llm-tools
+```
+
+Note: a flake in a git checkout only sees **committed** files — `git add`/commit
+before `nix run`.
+
+## manifest.json
+
+```json
+{
+  "servers": {
+    "time": {"transport": "stdio", "script": "servers/time/mcp_time.py", "env": []},
+    "transcript": {"transport": "stdio", "script": "servers/transcript/mcp_transcript.py",
+                   "env": ["YTDLP_BIN", "YTDLP_COOKIES"]},
+    "exa": {"transport": "http", "url": "https://mcp.exa.ai/mcp",
+            "headers": {"x-api-key": "${EXA_API_KEY}"}}
+  }
+}
+```
+
+- `transport` — `stdio` (default) or `http`.
+- `script` — path relative to the repo root.
+- `env` — names whose current environment values are copied into the generated
+  entry's `env` when set at generation time.
+- `${VAR}` in `headers` is expanded from the environment; if a variable is
+  missing, that server is skipped with a warning.
+
+Generated files are gitignored because they hold machine paths and possibly keys.
+
+## Adding a server
+
+1. `servers/<name>/mcp_<name>.py` — a stdio MCP server (newline-delimited
+   JSON-RPC; `initialize`, `tools/list`, `tools/call`). Stdlib only.
+2. Add it to `manifest.json`.
+3. Add it to `serverDeps` in `flake.nix` (extra runtime programs, e.g. `["yt-dlp"]`).
+4. `python scripts/generate_configs.py`.
+
+## Notes
+
+- **Engine config differences** — llama.cpp and Claude Desktop use
+  `mcpServers`; Strata uses `mcp_servers`. llama.cpp (and Claude Desktop) take
+  stdio servers only, so HTTP entries such as `exa` are dropped there.
+- **CORS** — llama.cpp's MCP endpoints are localhost-only by default; if you
+  open its UI from another origin, add `--cors-origins`.
+- **Tool names** — engines prefix tool names with the server name
+  (`server__tool` in Strata, `server_tool` in llama.cpp); duplicate server names
+  are skipped by the later one.
+- **Secrets** — nothing here writes keys to the repo; they only end up in the
+  gitignored `configs/` files.
