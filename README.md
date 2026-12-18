@@ -9,13 +9,19 @@ per-engine config files. Works on **Windows** (plain Python) and **NixOS**
 ```
 .
 ├── manifest.json          the one list of servers
-├── servers/               one folder per stdio MCP server (Python 3.10+, stdlib only)
-│   ├── math/mcp_math.py           calc
-│   ├── time/mcp_time.py           current_date
-│   └── transcript/mcp_transcript.py   get_transcript
+├── servers/               one self-contained folder per stdio MCP server
+│   ├── math/
+│   │   ├── mcp_math.py            calc
+│   │   └── default.nix            nix package + runtimeInputs (python3)
+│   ├── time/
+│   │   ├── mcp_time.py            current_date
+│   │   └── default.nix
+│   └── transcript/
+│       ├── mcp_transcript.py      get_transcript
+│       └── default.nix            nix package + runtimeInputs (python3, yt-dlp)
 ├── scripts/generate_configs.py    manifest.json -> configs/<engine>.json
 ├── configs/               generated files (gitignored: absolute paths, keys)
-├── flake.nix              packages + apps + devShell for NixOS
+├── flake.nix              discovers servers/*/default.nix; packages, apps, devShell
 └── README.md
 ```
 
@@ -71,13 +77,15 @@ Use:
 ## NixOS
 
 ```sh
-nix develop          # python3 + yt-dlp in the shell
+nix develop          # python3 + the union of every server's runtimeInputs (yt-dlp included)
 python3 scripts/generate_configs.py --platform nix
 ```
 
-or start a server directly (the same thing the wrapper does):
+In the dev shell every server is also a command (`mcp-math`, `mcp-time`,
+`mcp-transcript`), or run the file directly:
 
 ```sh
+mcp-time
 python3 servers/time/mcp_time.py
 ```
 
@@ -127,9 +135,14 @@ Generated files are gitignored because they hold machine paths and possibly keys
 
 1. `servers/<name>/mcp_<name>.py` — a stdio MCP server (newline-delimited
    JSON-RPC; `initialize`, `tools/list`, `tools/call`). Stdlib only.
-2. Add it to `manifest.json`.
-3. Add it to `serverDeps` in `flake.nix` (extra runtime programs, e.g. `["yt-dlp"]`).
+2. `servers/<name>/default.nix` — copy `servers/math/default.nix` and adjust
+   `runtimeInputs` (e.g. add `pkgs.yt-dlp`). The flake discovers any folder with
+   a `default.nix`; no edit to `flake.nix` is needed.
+3. Add an entry to `manifest.json` (used by the config generator).
 4. `python scripts/generate_configs.py`.
+
+The folder is self-contained: the server code, its Nix package and the packages
+it needs all live under `servers/<name>/`.
 
 ## Notes
 

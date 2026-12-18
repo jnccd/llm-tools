@@ -5,46 +5,40 @@
 
   outputs = { self, nixpkgs }:
     let
+      lib = nixpkgs.lib;
       systems = [ "x86_64-linux" "aarch64-linux" "x86_64-darwin" "aarch64-darwin" ];
-      forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f (import nixpkgs { inherit system; }));
+      forAllSystems = f: lib.genAttrs systems (system: f (import nixpkgs { inherit system; }));
 
-      # server name -> extra runtime programs; keep in step with manifest.json
-      serverDeps = {
-        math = [ ];
-        time = [ ];
-        transcript = [ "yt-dlp" ];
-      };
-
-      mkServer = pkgs: name: deps:
-        pkgs.writeShellApplication {
-          name = "mcp-${name}";
-          runtimeInputs = [ pkgs.python3 ] ++ map (d: pkgs.${d}) deps;
-          text = ''
-            exec python3 "${./servers}/${name}/mcp_${name}.py" "$@"
-          '';
-        };
+      # Every folder under servers/ that has a default.nix is one server.
+      # default.nix returns { package; runtimeInputs; } (see servers/math/default.nix).
+      hasNix = name: builtins.pathExists (./servers + "/${name}/default.nix");
+      serverNames = lib.filter hasNix
+        (lib.attrNames (lib.filterAttrs (_: t: t == "directory") (builtins.readDir ./servers)));
+      serverSet = lib.genAttrs serverNames (_: true);
+      serverFor = pkgs: name: import (./servers + "/${name}/default.nix") { inherit pkgs; };
     in
     {
       packages = forAllSystems (pkgs:
-        nixpkgs.lib.mapAttrs (mkServer pkgs) serverDeps
+        lib.mapAttrs (name: _: (serverFor pkgs name).package) serverSet
       );
 
       apps = forAllSystems (pkgs:
-        nixpkgs.lib.mapAttrs'
-          (name: _: nixpkgs.lib.nameValuePair name {
-            type = "app";
-            program = "${self.packages.${pkgs.system}.${name}}/bin/mcp-${name}";
-          })
-          serverDeps
+        lib.mapAttrs' (name: _: lib.nameValuePair name {
+          type = "app";
+          program = "${self.packages.${pkgs.system}.${name}}/bin/mcp-${name}";
+        }) serverSet
       );
 
       devShells = forAllSystems (pkgs: {
         default = pkgs.mkShell {
-          packages = [ pkgs.python3 pkgs.yt-dlp ];
+          packages = lib.unique (
+            lib.concatMap (name: (serverFor pkgs name).runtimeInputs) serverNames
+            ++ map (name: (serverFor pkgs name).package) serverNames
+          );
           shellHook = ''
-            echo "llm-tools: python3 servers/<name>/mcp_<name>.py  starts a server"
-            echo "           python3 scripts/generate_configs.py    writes configs/"
-            echo "           nix run .#math | .#time | .#transcript"
+            echo "llm-tools: mcp-<name> starts a server, or python3 servers/<name>/mcp_<name>.py"
+            echo "  servers: ${lib.concatStringsSep ", " serverNames}"
+            echo "  nix run .#<name>"
           '';
         };
       });
