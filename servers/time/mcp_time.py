@@ -28,6 +28,10 @@ TOOLS = [
             "properties": {},
             "additionalProperties": False,
         },
+        "annotations": {
+            "readOnlyHint": True,
+            "idempotentHint": False,
+        },
     },
 ]
 

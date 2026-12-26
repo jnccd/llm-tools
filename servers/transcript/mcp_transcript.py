@@ -55,6 +55,10 @@ TOOLS = [
             },
             "required": ["url"],
         },
+        "annotations": {
+            "readOnlyHint": True,
+            "idempotentHint": False,
+        },
     },
 ]
 

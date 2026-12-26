@@ -158,6 +158,10 @@ TOOLS = [
                                           "description": "e.g. (2**32 - 1) / 1e9 or mean([3, 5, 9])"}},
             "required": ["expression"],
         },
+        "annotations": {
+            "readOnlyHint": True,
+            "idempotentHint": True,
+        },
     },
 ]
 
