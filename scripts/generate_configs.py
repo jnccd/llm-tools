@@ -93,6 +93,11 @@ def render(engine, manifest, opts):
             if spec.get("script") is None:
                 print(f"  skip {name}: no 'script' in manifest.json", file=sys.stderr)
                 continue
+            missing = [k for k in (spec.get("required_env") or []) if not os.environ.get(k)]
+            if missing:
+                print(f"  warning {name}: {', '.join(missing)} not set; the generated "
+                      "config will omit it and the tool will fail until it is provided",
+                      file=sys.stderr)
             out[name] = make_stdio(name, spec, opts)
         elif transport == "http":
             if not cfg["http"]:

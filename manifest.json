@@ -23,7 +23,8 @@
       "description": "Reverse image search through SerpApi Google Lens (reverse_image_search tool)",
       "transport": "stdio",
       "script": "servers/image_reverse_search/mcp_image_reverse_search.py",
-      "env": ["SERPAPI_API_KEY"]
+      "env": ["SERPAPI_API_KEY"],
+      "required_env": ["SERPAPI_API_KEY"]
     },
     "exa": {
       "description": "Exa web search (remote HTTP MCP; needs an Exa API key and an engine that supports HTTP servers)",

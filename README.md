@@ -35,7 +35,7 @@ per-engine config files. Works on **Windows** (plain Python) and **NixOS**
 | `math` | `calc` | arithmetic evaluator (no I/O, no files, no strings) | — |
 | `time` | `current_date` | real local date/time, UTC and Unix time | — |
 | `transcript` | `get_transcript` | captions of any yt-dlp site: YouTube, X/Twitter, Vimeo, TikTok, … | `yt-dlp` on PATH or `YTDLP_BIN`; cookies optional (`YTDLP_COOKIES`) |
-| `image_reverse_search` | `reverse_image_search` | where a public image URL appears online (SerpApi Google Lens) | `SERPAPI_API_KEY`; network |
+| `image_reverse_search` | `reverse_image_search` | reverse-image-search an attached image or a public URL (SerpApi Google Lens) | `SERPAPI_API_KEY`; network |
 | `exa` | Exa's tools | remote web search over HTTP | `EXA_API_KEY`; only engines that support HTTP MCP |
 
 `transcript` returns captions that already exist; it does not transcribe audio
@@ -131,6 +131,8 @@ before `nix run`.
 - `script` — path relative to the repo root.
 - `env` — names whose current environment values are copied into the generated
   entry's `env` when set at generation time.
+- `required_env` — names that must be set when generating; the generator warns if
+  one is missing, since the generated config will then omit it.
 - `${VAR}` in `headers` is expanded from the environment; if a variable is
   missing, that server is skipped with a warning.
 
