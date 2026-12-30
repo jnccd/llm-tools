@@ -16,6 +16,9 @@ per-engine config files. Works on **Windows** (plain Python) and **NixOS**
 │   ├── time/
 │   │   ├── mcp_time.py            current_date
 │   │   └── default.nix
+│   ├── image_reverse_search/
+│   │   ├── mcp_image_reverse_search.py   reverse_image_search
+│   │   └── default.nix                   nix package + runtimeInputs (python3)
 │   └── transcript/
 │       ├── mcp_transcript.py      get_transcript
 │       └── default.nix            nix package + runtimeInputs (python3, yt-dlp)
@@ -32,6 +35,7 @@ per-engine config files. Works on **Windows** (plain Python) and **NixOS**
 | `math` | `calc` | arithmetic evaluator (no I/O, no files, no strings) | — |
 | `time` | `current_date` | real local date/time, UTC and Unix time | — |
 | `transcript` | `get_transcript` | captions of any yt-dlp site: YouTube, X/Twitter, Vimeo, TikTok, … | `yt-dlp` on PATH or `YTDLP_BIN`; cookies optional (`YTDLP_COOKIES`) |
+| `image_reverse_search` | `reverse_image_search` | where a public image URL appears online (SerpApi Google Lens) | `SERPAPI_API_KEY`; network |
 | `exa` | Exa's tools | remote web search over HTTP | `EXA_API_KEY`; only engines that support HTTP MCP |
 
 `transcript` returns captions that already exist; it does not transcribe audio
@@ -57,6 +61,7 @@ Set these before generating to carry them into the configs:
 $env:YTDLP_COOKIES = "C:\...\www.youtube.com_cookies.txt"
 $env:YTDLP_BIN     = "C:\Path\yt-dlp.exe"        # only if not on PATH
 $env:EXA_API_KEY   = "..."                      # needed for the exa entry
+$env:SERPAPI_API_KEY = "..."                    # needed for image_reverse_search
 ```
 
 Use:
