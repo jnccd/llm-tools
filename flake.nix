@@ -1,5 +1,5 @@
 {
-  description = "llm-tools: small MCP servers (math, time, transcript) and the per-engine config generator";
+  description = "llm-tools: small MCP servers and the per-engine config generator";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 

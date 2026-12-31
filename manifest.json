@@ -26,6 +26,12 @@
       "env": ["SERPAPI_API_KEY"],
       "required_env": ["SERPAPI_API_KEY"]
     },
+    "fetch_image": {
+      "description": "Download an image URL and return it as MCP image content (fetch_image tool)",
+      "transport": "stdio",
+      "script": "servers/fetch_image/mcp_fetch_image.py",
+      "env": []
+    },
     "exa": {
       "description": "Exa web search (remote HTTP MCP; needs an Exa API key and an engine that supports HTTP servers)",
       "transport": "http",

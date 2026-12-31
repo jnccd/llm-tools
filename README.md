@@ -19,6 +19,9 @@ per-engine config files. Works on **Windows** (plain Python) and **NixOS**
 │   ├── image_reverse_search/
 │   │   ├── mcp_image_reverse_search.py   reverse_image_search
 │   │   └── default.nix                   nix package + runtimeInputs (python3)
+│   ├── fetch_image/
+│   │   ├── mcp_fetch_image.py     fetch_image
+│   │   └── default.nix            nix package + runtimeInputs (python3, pillow)
 │   └── transcript/
 │       ├── mcp_transcript.py      get_transcript
 │       └── default.nix            nix package + runtimeInputs (python3, yt-dlp)
@@ -36,10 +39,16 @@ per-engine config files. Works on **Windows** (plain Python) and **NixOS**
 | `time` | `current_date` | real local date/time, UTC and Unix time | — |
 | `transcript` | `get_transcript` | captions of any yt-dlp site: YouTube, X/Twitter, Vimeo, TikTok, … | `yt-dlp` on PATH or `YTDLP_BIN`; cookies optional (`YTDLP_COOKIES`) |
 | `image_reverse_search` | `reverse_image_search` | reverse-image-search an attached image or a public URL (SerpApi Google Lens) | `SERPAPI_API_KEY`; network |
+| `fetch_image` | `fetch_image` | download an image URL and return the picture as MCP image content | network; Pillow optional (downscaling/conversion) |
 | `exa` | Exa's tools | remote web search over HTTP | `EXA_API_KEY`; only engines that support HTTP MCP |
 
 `transcript` returns captions that already exist; it does not transcribe audio
 (it says so when a video has none).
+
+`fetch_image` returns the picture as MCP image content for the model's next
+request; it only reaches the model when the selected model accepts images. With
+Pillow installed it is downscaled to at most 1280px per side and re-encoded as
+JPEG; without Pillow only small JPEG/PNG/WebP images pass through unchanged.
 
 ## Windows
 
@@ -54,6 +63,9 @@ writes `configs\llama-cpp.mcp.json`, `configs\claude-desktop.mcp.json` and
 {"mcpServers": {"math": {"command": "C:\\...\\python.exe",
                          "args": ["D:\\Git\\llm-tools\\servers\\math\\mcp_math.py"]}}}
 ```
+
+`fetch_image` uses Pillow when it is installed (for decoding, downscaling and
+conversion): `python -m pip install pillow`.
 
 Set these before generating to carry them into the configs:
 
