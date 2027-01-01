@@ -22,6 +22,9 @@ per-engine config files. Works on **Windows** (plain Python) and **NixOS**
 │   ├── fetch_image/
 │   │   ├── mcp_fetch_image.py     fetch_image
 │   │   └── default.nix            nix package + runtimeInputs (python3, pillow)
+│   ├── image_search/
+│   │   ├── mcp_image_search.py    image_search
+│   │   └── default.nix            nix package + runtimeInputs (python3)
 │   └── transcript/
 │       ├── mcp_transcript.py      get_transcript
 │       └── default.nix            nix package + runtimeInputs (python3, yt-dlp)
@@ -40,6 +43,7 @@ per-engine config files. Works on **Windows** (plain Python) and **NixOS**
 | `transcript` | `get_transcript` | captions of any yt-dlp site: YouTube, X/Twitter, Vimeo, TikTok, … | `yt-dlp` on PATH or `YTDLP_BIN`; cookies optional (`YTDLP_COOKIES`) |
 | `image_reverse_search` | `reverse_image_search` | reverse-image-search an attached image or a public URL (SerpApi Google Lens) | `SERPAPI_API_KEY`; network |
 | `fetch_image` | `fetch_image` | download an image URL and return the picture as MCP image content | network; Pillow optional (downscaling/conversion) |
+| `image_search` | `image_search` | find openly licensed images by text (Openverse) | network; no key (anonymous, rate limited) |
 | `exa` | Exa's tools | remote web search over HTTP | `EXA_API_KEY`; only engines that support HTTP MCP |
 
 `transcript` returns captions that already exist; it does not transcribe audio
@@ -49,6 +53,12 @@ per-engine config files. Works on **Windows** (plain Python) and **NixOS**
 request; it only reaches the model when the selected model accepts images. With
 Pillow installed it is downscaled to at most 1280px per side and re-encoded as
 JPEG; without Pillow only small JPEG/PNG/WebP images pass through unchanged.
+
+`image_search` queries the anonymous Openverse API (free, no key or account) and
+returns titles, creators, licenses, attribution, source pages and image URLs,
+plus the top two thumbnails as MCP image content. The query is sent to
+Openverse, so it is not fully private from that service; include the attribution
+when reusing a result. Use `fetch_image` on an image URL for a larger view.
 
 ## Windows
 

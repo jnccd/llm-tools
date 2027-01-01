@@ -32,6 +32,12 @@
       "script": "servers/fetch_image/mcp_fetch_image.py",
       "env": []
     },
+    "image_search": {
+      "description": "Text-to-image search through the keyless Openverse API (image_search tool)",
+      "transport": "stdio",
+      "script": "servers/image_search/mcp_image_search.py",
+      "env": []
+    },
     "exa": {
       "description": "Exa web search (remote HTTP MCP; needs an Exa API key and an engine that supports HTTP servers)",
       "transport": "http",

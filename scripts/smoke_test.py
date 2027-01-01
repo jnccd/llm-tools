@@ -2,8 +2,9 @@
 """Start each stdio server in manifest.json and check it answers.
 
 For every server: initialize, tools/list, then one tools/call where a canned
-request exists (math: 1+1, time: current_date). transcript is only listed,
-because its call needs the network and yt-dlp. Exits 1 on the first failure.
+request exists (math: sum of squares via a comprehension, time: current_date).
+transcript and the image servers are only listed, because their calls need the
+network (and yt-dlp / an API key). Exits 1 on the first failure.
 
     python scripts/smoke_test.py
 """
@@ -14,7 +15,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CALLS = {
-    "math": ("calc", {"expression": "1+1"}),
+    # third item, when present, must appear in the tool's text result
+    "math": ("calc", {"expression": "sum([k*k for k in range(1, 11)])"}, "385"),
     "time": ("current_date", {}),
 }
 
@@ -34,7 +36,7 @@ def recv(proc):
 def check(name, spec, python):
     proc = subprocess.Popen([python, str(ROOT / spec["script"])],
                             stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                            stderr=subprocess.DEVNULL)
+                            stderr=subprocess.DEVNULL, text=True)
     try:
         rpc(proc, {"jsonrpc": "2.0", "id": 1, "method": "initialize",
                    "params": {"protocolVersion": "2025-06-18", "capabilities": {},
@@ -48,11 +50,16 @@ def check(name, spec, python):
         tools = [t["name"] for t in listed["result"]["tools"]]
         print(f"{name}: tools {tools}")
         if name in CALLS:
-            tool, args = CALLS[name]
+            call = CALLS[name]
+            tool, args = call[0], call[1]
             rpc(proc, {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
                        "params": {"name": tool, "arguments": args}})
             called = recv(proc)
             text = called["result"]["content"][0]["text"]
+            if called["result"].get("isError"):
+                raise RuntimeError(f"{name}: {tool} failed: {text}")
+            if len(call) > 2 and call[2] not in text:
+                raise RuntimeError(f"{name}: {tool} -> {text!r}, expected {call[2]!r}")
             print(f"{name}: {tool} -> {text.splitlines()[0]}")
         return True
     finally:
